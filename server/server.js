@@ -4,10 +4,8 @@ require('dotenv').config();
 const express = require("express");
 const cors = require("cors");
 const mysql = require("mysql2");
-const path = require("path");
 
-const session = require("express-session");
-const cookieParser = require("cookie-parser");
+const path = require("path");
 const NodeCache = require("node-cache");
 
 // ===========================================================
@@ -18,18 +16,6 @@ const app = express();
 app.use(express.static(path.join(__dirname, "public")));
 app.use(cors());
 app.use(express.json());
-
-app.use(cookieParser());
-app.use(session({
-    secret: "key", // TO-DO - MAKE KEY IN ENV FILE
-    resave: false,
-    saveUninitialized: false,
-    cookie: { 
-        maxAge: 60000 * 60, 
-        httpOnly: true, 
-        secure: false 
-    } 
-}));
 const port = 3306;
 
 const pswrd = process.env.PASSWORD;
@@ -106,38 +92,15 @@ db.connect((err) =>
 // ===========================================================
 // AUTHENTICATION AND USER CREATION
 // ===========================================================
-app.get("/", (req, res) => {
-    `  
-        Check if user is already logged in to prevent re-authorizing user
-    `
-    console.log(req.session.user);
-
-    if (!req.session.user) {
-        console.log(`No active session for user`);
-
-        return res.json({
-            "status": 400,
-            "body": `No active session for user. Must login`
-        });
-
-    } else {
-        console.log(`User ${req.session.user.name} currently logged in`);
-
-        return res.json({
-            "status": 202,
-            "body": req.session.user
-        });
-    }
-
-});
-
 app.post("/login", (req, res) => {
     ` 
         Authenticate user by checking if their credentials exist in the database
+
+        NOTE - Empty arrays returned from a query means the query execution was successful,
+        but no matching data was found. Exception handled by returning 404 not found
     `
     // Get and validate user input
     let username = req.body.name;
-    console.log(`PROVIDED USERNAME: ${username}`);
 
     if (!username) {
         return res.json({
@@ -148,9 +111,8 @@ app.post("/login", (req, res) => {
 
     // Locate user using their username and create a new session if valid user
     const select_user = `SELECT * FROM users WHERE name=?`;
+    
     db.query(select_user, [username,], (err, result) => {
-        console.log(result);
-
         if (err) {
             console.log(`=== ERROR LOCATING PROVIDED USER: ${err} ===`);
             return res.json({
@@ -158,12 +120,24 @@ app.post("/login", (req, res) => {
                 "body": "User not found, please try again"
             });
         } 
-        else {
-            // Return user data and create new user session
-            console.log(`=== SUCCESSFULLY LOCATED USER ${username} ===`);
 
-            req.session.user = result[0];
-            req.session.save();
+        // Alert user if no matching username found
+        if (result.length === 0) {
+            console.log(` === ERROR: USER NOT FOUND ===`);
+
+            return res.json({
+                "status": 400,
+                "body": "User not found, please try again"
+            });
+        }
+        else {
+            // Return user data if login successful and cache user ID
+            console.log(`=== SUCCESSFULLY LOCATED USER ${username}, ID: ${result[0].ID} ===`);
+
+            cache.set("user", result[0]);
+            console.log(`Cached user - ${cache.get("user")}`);
+
+            // GET AND CACHE USER PREFERENCES
             return res.json({"status": 200, "body": result});
         }
     });

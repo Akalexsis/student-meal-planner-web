@@ -1,36 +1,9 @@
-import { Link, router } from "expo-router";
-import { useEffect } from "react";
+import { Link } from "expo-router";
 import { Text } from "react-native";
 import Screen from "../components/Screen";
-import { API_URL } from "../utils/config";
 
 export default function Index() {
   ` Allow users to create a new account or login using an existing account `
-
-  // Check if a session is already active for the current user. Grant access if session active 
-  const isSessionActive = async () => {
-    `
-      Check if there is an active session for the user. If the session is active
-      (status == 202), route to dashboard. Else, require user to login or make a new account
-    `
-    try {
-      let response = await fetch(`${API_URL}/`);
-      let data = await response.json();
-
-      console.log(`Response: ${response}, data: ${JSON.stringify(data)}`);
-
-      // Route user to dashboard ONLY IF session is active
-      if (data.status == 202) {
-        router.replace("../(tabs)/Dashboard");
-      }
-      return;
-
-    } catch (err) {
-      console.log(`There was an error authenticating your session: ${err}`);
-    }
-  }
-
-  useEffect(() => { isSessionActive() }, []);
 
   return (
     <Screen >

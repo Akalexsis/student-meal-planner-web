@@ -17,15 +17,16 @@ export default function LoginForm() {
 
     const handleLogin = async() => {
         console.log(`EXECUTING LOG IN`);
+        
         try {
-            let response = await fetch(`http://localhost:3000/login`, {
+            let response = await fetch(`${API_URL}/login`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({"name": username})
             });
             let data = await response.json();
 
-            console.log(`Login feth response: ${response}, data: ${JSON.stringify(data)}`);
+            console.log(`Login fetch response: ${JSON.stringify(response)}, data: ${JSON.stringify(data)}`);
 
             // Route to dashboard if login attempt successful
             if (data.status===200) {
@@ -40,6 +41,7 @@ export default function LoginForm() {
 
         } catch (err) {
             console.log(`Error authenticating user: ${err}`);
+            setError(err);
         }
     }
 
