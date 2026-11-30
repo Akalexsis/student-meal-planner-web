@@ -35,40 +35,12 @@ const db = mysql.createConnection({
 db.connect((err) => 
     {
         if (err) console.log(`=== ERROR: COULDN'T CONNECT TO DATABASE: ${err} ===`);
-        else {
-            // Create new database for user to access and store data into
-            // const create_database = ` CREATE DATABASE meal_preferences`;
-
-            // db.query(create_database, (err) => {
-            //     if (err) console.log(`=== ERROR CREATING DATABASE: ${err}  ===`);
-            //     else console.log(`=== DATABASE CONNECTION SUCCESSFUL ===`);
-            // });
-
-            console.log(`=== DATABASE CONNECTION SUCCESSFUL ===`);
-        };
+        else console.log(`=== DATABASE CONNECTION SUCCESSFUL ===`);
     }
 );
 
-// Create users table to store user information - id, name, and budget
-// const create_users = ` CREATE TABLE IF NOT EXISTS users 
-//                         (id INT AUTO_INCREMENT PRIMARY KEY, 
-//                         name VARCHAR(50), 
-//                         budget FLOAT)`;
-// db.query(create_users, (err) => {
-//     if (err) console.log(`=== ERROR CREATING USERS TABLE ${err} ===`);
-//     else console.log(`=== USERS TABLE SUCCESSFULLY CREATED ===`);
-// })
-
-// Create preferences table to store user meal preferences. user_id references id in user table
-// const create_preferences = ` CREATE TABLE IF NOT EXISTS preferences 
-//                             (user_id INT, cuisine varchar(50))`;
-// db.query(create_preferences, (err) => {
-//     if (err) console.log(`=== ERROR CREATING TABLE: ${err}  ===`);
-//     else console.log(`=== PREFERENCES TABLE SUCCESSFULLY CREATED ===`);
-// });
-
 // ===========================================================
-// API REQUESTS
+// EXTERNAL API REQUESTS
 // ===========================================================
 // Sanitize data from API request
 function parseResponse(meal) {
@@ -110,7 +82,7 @@ function parseResponse(meal) {
 // Fetch data for a specific cuisine and parse response data
 async function getCuisines(cuisine) {
     try {
-        const response = await fetch(`${process.env.MEALS_ENDPOINT}?from=0&size=7&tags=${cuisine}`,
+        const response = await fetch(`${process.env.MEALS_ENDPOINT}?from=0&size=1&tags=${cuisine}`,
             {
                 headers: {
                     "x-rapidapi-host": "tasty.p.rapidapi.com",
@@ -122,9 +94,9 @@ async function getCuisines(cuisine) {
         console.log(`API fetch result: ${data}`);
 
         // Sanitize each response returned from API call and save to cache
-        let meals = data["results"].forEach((meal) => parseData(meal));
+        // let meals = data["results"]
 
-        return meals;
+        return data["results"];
     } 
     catch {
         console.error(`New Error`);
@@ -134,29 +106,33 @@ async function getCuisines(cuisine) {
 // Fetch meal data for each preferred cuisine
 app.get("/get-cuisines", (req, res) => {
     try {
-        // Get list of cuisines from user
-        const cuisines = req.body.cuisines;
-        console.log(`User Cuisines: ${cuisines}`);
+        // Get array of user preferred cuisines
+        let cuisines = cache.get("reccomendCuisines");
+        console.log(`USER CUISINES: ${cuisines}`);
+
+        // Set default cuisine values if none are provided
+        if (cuisines === undefined) {
+            cuisines = ["american", "easy", "desserts"];
+            cache.set("reccomendCuisines", cuisines);
+        }
 
         // For each cuisine, make API call to endpoint if cuisine data not already saved
-        cuisines.forEach((cuisine) => {
+        cuisines.forEach(async (cuisine) => {
             // Check if the current cuisine has already been cached before making a new API call
             const hasCuisine = cache.get(cuisine);
             console.log(`Cached cuisine from hasCuisine: ${hasCuisine}`);
 
             if (hasCuisine === undefined) {
-                let newCuisine = getCuisines(cuisine);
+                let newCuisine = await getCuisines(cuisine);
 
                 res.json({
                             "status": 200, 
-                            "message": `Successfully fetched new cuisine ${cuisine}`,
                             "body": newCuisine
                         });
             }
             else { 
                 res.json({
                             "status": 200, 
-                            "message": `Successfully fetched cached cuisine ${cuisine}`,
                             "body": hasCuisine
                         });
             }
@@ -164,8 +140,7 @@ app.get("/get-cuisines", (req, res) => {
     } catch (error) {
         res.json({
                     "status": 500, 
-                    "message": `Failed to fetch cuisines: ${error}`,
-                    "body": hasCuisine
+                    "body": `Failed to fetch cuisines: ${error}`,
                 });
     }
     
