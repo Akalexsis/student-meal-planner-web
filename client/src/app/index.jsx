@@ -12,15 +12,15 @@ export default function Index() {
         Login or click the button below to get started.
       </Text>
 
-      <Link className="m-auto pl-4 pr-4 pt-2 pb-2 mb-2 
+      <Link className="ml-auto mr-auto mt-2 mb-2 pl-4 pr-4 pt-2 pb-2  
                         text-primaryGreen text-lg text-center
-                        bg/100 hover:bg hover:font-medium border-2 border-primaryGreen rounded-100"
+                        bg/100 hover:bg hover:font-medium border-2 border-primaryGreen rounded-medium"
                         href="/login">
           Login
       </Link>
 
       {/* Directs users to the preferences questionnaire */}
-      <Link className="m-auto pl-4 pr-4 pt-2 pb-2 text text-lg bg-primaryOrange" href="/"> 
+      <Link className="ml-auto mr-auto pl-4 pr-4 pt-2 pb-2 text text-lg bg-primaryOrange" href="/"> 
         Get Started 
       </Link>
       

@@ -92,6 +92,27 @@ db.connect((err) =>
 // ===========================================================
 // AUTHENTICATION AND USER CREATION
 // ===========================================================
+const fetchCuisines = async(id) =>{
+    ` Fetch all user preferred cuisines from database`
+
+    const select_prefs = "SELECT cuisine FROM preferences WHERE user_id=?";
+    let res = null;
+
+    db.query(select_prefs, [id], (err, result) => {
+        if (err) {
+            console.log(`=== ERROR: COULDN'T GET USER CUISINES: ${err} ===`);
+            res = 500;
+        }
+        else {
+            console.log(result);
+            res = result;
+        }
+    });
+
+    console.log(`RES ${res}`);
+    return res;
+}
+
 app.post("/login", (req, res) => {
     ` 
         Authenticate user by checking if their credentials exist in the database
@@ -101,6 +122,7 @@ app.post("/login", (req, res) => {
     `
     // Get and validate user input
     let username = req.body.name;
+    const select_user = `SELECT * FROM users WHERE name=?`;
 
     if (!username) {
         return res.json({
@@ -109,10 +131,8 @@ app.post("/login", (req, res) => {
         });
     }
 
-    // Locate user using their username and create a new session if valid user
-    const select_user = `SELECT * FROM users WHERE name=?`;
-    
-    db.query(select_user, [username,], (err, result) => {
+    // Fetch user details (id, name, budget, and preferences) from the database
+    db.query(select_user, [username,], async(err, result) => {
         if (err) {
             console.log(`=== ERROR LOCATING PROVIDED USER: ${err} ===`);
             return res.json({
@@ -134,13 +154,35 @@ app.post("/login", (req, res) => {
             // Return user data if login successful and cache user ID
             console.log(`=== SUCCESSFULLY LOCATED USER ${username}, ID: ${result[0].ID} ===`);
 
-            cache.set("user", result[0]);
-            console.log(`Cached user - ${cache.get("user")}`);
+            // Get user's saved cuisines and return as part of response
+            const pref_cuisines = await fetchCuisines(result[0].ID);
 
-            // GET AND CACHE USER PREFERENCES
-            return res.json({"status": 200, "body": result});
+            if (pref_cuisines === 500) {
+                return res.json({
+                    "status": 500,
+                    "body": "Error getting saved cuisines"
+                });
+            }
+
+            cache.set("user", result[0]);
+            // cache.set("pref_cuisines", pref_cuisines);
+
+            console.log(`Cached user - ${cache.get("user")}`);
+            console.log(`Cuisines: ${pref_cuisines}`);
+
+            // Send user data and preferred cuisines to frontend
+            return res.json({
+                "status": 200,
+                "body": {
+                    "user": result[0],
+                    "cuisines": pref_cuisines
+                }
+            });
+            
         }
     });
+
+   
 });
 
 // app.post("/post-preferences", (req, res) => {
