@@ -18,7 +18,12 @@ app.use(express.json());
 const port = 3306;
 
 const pswrd = process.env.PASSWORD;
-const cache = new NodeCache();
+const cache = new NodeCache({
+    stdTTL: 3600,
+    checkperiod: 3600,
+    deleteOnExpire: true,
+    // useClones: false
+});
 
 // Establish connection to SQL database
 const db = mysql.createConnection({
@@ -43,100 +48,106 @@ db.connect((err) =>
 // EXTERNAL API REQUESTS
 // ===========================================================
 // Sanitize data from API request
-function parseResponse(meal) {
+function parseResponse(meals) {
     `  
-        Extract necessary data from API request and save data for each meal as an object
-        where each key specifies the type of data being saved. Key values include:
+        Extract necessary data from API request and save data for each meal as an object.
+        Object keys specify the type of data being saved including:
         name - name of the meal, instructions - meal recipe, ingredients - meal
         ingredients, serving_size - meal serving size, ...
 
         The values are the actual values pulled from the API respone. When parsing the
-        data, the keys come directly from the Tasty API documentation. The new object is then cached.
-        The cache key is the name of the meal being saved and the value is the object containing
-        the parsed API data.
+        data, the keys come directly from the Tasty API documentation. The new object is then 
+        added to an array parsedMeals.
     `
     try {
-        console.log(`Current meal: ${meal}`);
-        let newMeal = new Object();
+        // Store all parsed meals
+        let parsedMeals = [];
 
-        newMeal["name"] = meal["name"];
-        newMeal["instructions"] = meal["instructions"];
-        newMeal["ingredients"] = meal["sections"][0]["components"];
+        // Extract necessary data from each meal and save parsed result to parsedMeals
+        meals.forEach((meal) => {
+            let newMeal = new Object();
 
-        newMeal["serving_size"] = meal["num_servings"];
-        newMeal["cook_time"] = meal["total_time_minutes"];
+            newMeal["name"] = meal["name"];
+            newMeal["instructions"] = meal["instructions"];
+            newMeal["ingredients"] = meal["sections"][0]["components"];
 
-        newMeal["mealPrice"] = meal["price"]["total"];
-        newMeal["mealImage"] = meal["thumbnail_url"];
-        newMeal["mealAltText"] = meal["thumbnail_alt_text"];
+            newMeal["serving_size"] = meal["num_servings"];
+            newMeal["cook_time"] = meal["total_time_minutes"];
 
-        console.log(`Parsed data: ${JSON.stringify(newMeal)}`);
+            newMeal["mealPrice"] = meal["price"]["total"];
+            newMeal["mealImage"] = meal["thumbnail_url"];
+            newMeal["mealAltText"] = meal["thumbnail_alt_text"];
 
-        // Cache all necessary data associated with each meal 
-        cache.set(meal, newMeal);
-    } catch {
-        console.error("There was an error parsing the data");
+            parsedMeals.push(newMeal);
+        });
+        return parsedMeals;
+
+    } catch (err){
+        return {"status": 500, "body": `Error parsing meals: ${err}`}
     }
 }
 
-// Fetch data for a specific cuisine and parse response data
+// Fetch data for a specific cuisine tag and parse response data
 async function getCuisines(cuisine) {
     try {
-        const response = await fetch(`${process.env.MEALS_ENDPOINT}?from=0&size=1&tags=${cuisine}`,
+        const response = await fetch(`${process.env.MEALS_ENDPOINT}?from=0&size=7&tags=${cuisine}`,
             {
-                headers: {
-                    "x-rapidapi-host": "tasty.p.rapidapi.com",
-                    "x-rapidapi-key" : process.env.API_AUTH_KEY
-                }
+            headers: {
+                "x-rapidapi-host": "tasty.p.rapidapi.com",
+                "x-rapidapi-key" : process.env.API_AUTH_KEY
+            }
             }
         );
         const data = await response.json();
-        console.log(`API fetch result: ${data}`);
 
-        // Sanitize each response returned from API call and save to cache
-        // let meals = data["results"]
-
-        return data["results"];
+        // Parse API response 
+        let meals = parseResponse(data["results"]);
+        return meals;
     } 
-    catch {
-        console.error(`New Error`);
+    catch (err) {
+        return {"status": 500, "body": `Error fetching meals: ${err}`}
     }
 };
 
 // Fetch meal data for each preferred cuisine
-app.get("/get-cuisines", (req, res) => {
+app.get("/get-cuisines", async (req, res) => {
     try {
-        // Get array of user preferred cuisines
-        let cuisines = cache.get("reccomendCuisines");
-        console.log(`USER CUISINES: ${cuisines}`);
+        // Save meal data for each meal in object to return all data in one API response
+        let cuisinesResponse = new Object();
 
-        // Set default cuisine values if none are provided
-        if (cuisines === undefined) {
-            cuisines = ["american", "easy", "desserts"];
-            cache.set("reccomendCuisines", cuisines);
+        // Get array of user preferred cuisines
+        let cuisineTags = cache.get("mealTags");
+
+        // Set default cuisine values if no preferences are provided
+        if (cuisineTags === undefined) {
+            cuisineTags = ["north_american", "easy", "desserts"];
+            cache.set("mealTags", cuisineTags);
         }
 
-        // For each cuisine, make API call to endpoint if cuisine data not already saved
-        cuisines.forEach(async (cuisine) => {
-            // Check if the current cuisine has already been cached before making a new API call
-            const hasCuisine = cache.get(cuisine);
-            console.log(`Cached cuisine from hasCuisine: ${hasCuisine}`);
+        // Retrieve tag data from cache or make API call to endpoint if tag data not already saved
+        await Promise.all(
+            cuisineTags.map(async (tag) => {
+                const hasTag = cache.get(tag);
 
-            if (hasCuisine === undefined) {
-                let newCuisine = await getCuisines(cuisine);
+                // Store cuisine tag and data if it exists in cache, else fetch meal data
+                if (hasTag === undefined) {
+                    const newMeals = await getCuisines(tag);
 
-                res.json({
-                            "status": 200, 
-                            "body": newCuisine
-                        });
-            }
-            else { 
-                res.json({
-                            "status": 200, 
-                            "body": hasCuisine
-                        });
-            }
+                    cache.set(tag, newMeals);
+                    cuisinesResponse[tag] = newMeals
+                }
+                else { 
+                    cuisinesResponse[tag] = hasTag;
+                }
+            })
+        );
+        console.log(cuisinesResponse);
+
+        res.json({
+            "status": 200, 
+            "body": cuisinesResponse
         });
+        
     } catch (error) {
         res.json({
                     "status": 500, 

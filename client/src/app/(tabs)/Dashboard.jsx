@@ -2,8 +2,10 @@
     Render each cuisine category for user
 `
 import { FlatList, Image, ScrollView, Text, View } from "react-native";
+import { useState, useEffect } from "react";
 import { useFormContext } from "../../utils/FormContext";
-import { response } from "../../utils/seed.js";
+import {response} from "../../utils/seed.js";
+import { API_URL } from "../../utils/config.js";
 
 function MealCard({meal}) {
     ` UI container for each meal `
@@ -20,13 +22,41 @@ function MealCard({meal}) {
 }
 
 export default function Dashboard() {
+    `
+        Using user prefered cuisines, fetch related meals from Tasty API and display
+        meal data.
+
+        VARIABLES:
+        error (string) - Stores error messages 
+        cuisines (arr: Object) - Stores all meals and data associated with each meal
+    `
     // Get all of user's saved cuisine preferences
     // const { preferences } = useFormContext();
     // const preferredCuisine = preferences["cuisine"];
+    const [ error, setError ] = useState("");
+    const [ cuisines, setCuisines ] = useState({});
+    const [ loading, setLoading ] = useState(false);
 
     // cuisine - the type of cuisine the user prefers to see
     const tempPreferences = ["american", "italian", "desserts"];
-    const data = response["resulsts"]; // data - the data to render over
+    const data = response["resulsts"];
+    
+    const fetchCuisines = async() => {
+        try {
+            let response = await fetch(`${API_URL}/get-cuisines`);
+            let data = await response.json();
+
+            console.log(`== FETCH RESULTS RESPONSE: ${JSON.stringify(response)}, DATA: ${JSON.stringify(data)}==`);
+            setCuisines(data);
+        } catch(err) {
+            setError(err);
+        } finally {
+            // Display response regardless of status
+            setLoading(false);
+        }
+    }
+
+    useEffect(() => { fetchCuisines() }, [] );
     
     // Fetch all preferences to render to screen
     return(
@@ -36,6 +66,8 @@ export default function Dashboard() {
             </Text>
             {/* Display fetched cuisines by category if fetch was successful, else display error message */}
             {
+                loading ? <Text>Loading ... </Text> :
+                error ? <Text> {error} </Text> :
                 tempPreferences && tempPreferences.map((cuisine, key) =>
                     {
                         return(
