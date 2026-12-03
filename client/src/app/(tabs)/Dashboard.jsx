@@ -1,22 +1,29 @@
 `
     Render each cuisine category for user
 `
-import { FlatList, Image, ScrollView, Text, View } from "react-native";
+import { FlatList, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useState, useEffect } from "react";
-import { useFormContext } from "../../utils/FormContext";
-import {response} from "../../utils/seed.js";
 import { API_URL } from "../../utils/config.js";
 
 function MealCard({meal}) {
     ` UI container for each meal `
-    
+    const toCart = (ingredients) => {
+        console.log('Added to cart');
+    }
+
     return(
         <View className="m-8 w-120 h-200 bg shadow-md rounded-xl">
-            <Image source={{ uri: meal["thumbnail_url"] }}
+            <Image source={{ uri: meal["mealImage"] }}
                     style={{height: 100}} 
                     className="rounded-xl"/>
             <Text className="p-3"> { meal["name"] } </Text>
-            <Text className="p-3"> Cook time: { meal["cook_time_minutes"] } minutes | ${ meal["price"]["total"] }</Text>
+            <Text className="p-3"> Cook time: { meal["cook_time"] } minutes | ${ meal["mealPrice"] }</Text>
+            <Pressable 
+                className=""
+                onPress={toCart}
+            >
+                <Text> Add to Cart </Text>
+            </Pressable>
         </View>
     );
 }
@@ -29,29 +36,26 @@ export default function Dashboard() {
         VARIABLES:
         error (string) - Stores error messages 
         cuisines (arr: Object) - Stores all meals and data associated with each meal
+        mealType (arr: str) - Stores the different meal categories users can choose from
     `
-    // Get all of user's saved cuisine preferences
-    // const { preferences } = useFormContext();
-    // const preferredCuisine = preferences["cuisine"];
     const [ error, setError ] = useState("");
-    const [ cuisines, setCuisines ] = useState({});
-    const [ loading, setLoading ] = useState(false);
+    const [ loading, setLoading ] = useState(true);
 
-    // cuisine - the type of cuisine the user prefers to see
-    const tempPreferences = ["american", "italian", "desserts"];
-    const data = response["resulsts"];
+    const [ mealType, setMealType ] = useState([]);
+    const [ cuisines, setCuisines ] = useState({});
     
     const fetchCuisines = async() => {
         try {
-            let response = await fetch(`${API_URL}/get-cuisines`);
-            let data = await response.json();
+            const response = await fetch(`${API_URL}/get-cuisines`);
+            const data = await response.json();
+            const body = data["body"]
 
-            console.log(`== FETCH RESULTS RESPONSE: ${JSON.stringify(response)}, DATA: ${JSON.stringify(data)}==`);
-            setCuisines(data);
+            // extract cuisine labels and their details
+            setMealType(Object.keys(body));
+            setCuisines(body);
         } catch(err) {
             setError(err);
         } finally {
-            // Display response regardless of status
             setLoading(false);
         }
     }
@@ -68,13 +72,13 @@ export default function Dashboard() {
             {
                 loading ? <Text>Loading ... </Text> :
                 error ? <Text> {error} </Text> :
-                tempPreferences && tempPreferences.map((cuisine, key) =>
+                mealType && mealType.map((type, key) =>
                     {
                         return(
                             <View key={key}>
-                                <Text> {cuisine} </Text>
+                                <Text> {type} </Text>
                                 <FlatList
-                                    data={data}
+                                    data={cuisines[type]}
                                     renderItem={({item}) => <MealCard meal={item} />}
                                     horizontal
                                 />

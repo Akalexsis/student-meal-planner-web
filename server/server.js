@@ -22,7 +22,7 @@ const cache = new NodeCache({
     stdTTL: 3600,
     checkperiod: 3600,
     deleteOnExpire: true,
-    // useClones: false
+    useClones: false
 });
 
 // Establish connection to SQL database
