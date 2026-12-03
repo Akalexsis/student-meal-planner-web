@@ -4,6 +4,7 @@ require('dotenv').config();
 const express = require("express");
 const cors = require("cors");
 const mysql = require("mysql2");
+
 const path = require("path");
 const NodeCache = require("node-cache");
 
@@ -105,11 +106,115 @@ function savePreferences(user_id, cuisines) {
 }
 
 // ===========================================================
+<<<<<<< HEAD
 // SAVE USER DATA TO DATABASE
 // ===========================================================
 app.post("/create-user", (req, res) => {
     ` Save user name, budget, and cuisine preferences to database `
     console.log(`=== CREATING NEW USER ===`);
+=======
+// AUTHENTICATION AND USER CREATION
+// ===========================================================
+const fetchCuisines = async(id) =>{
+    ` Fetch all user preferred cuisines from database`
+
+    const select_prefs = "SELECT cuisine FROM preferences WHERE user_id=?";
+    let res = null;
+
+    db.query(select_prefs, [id], (err, result) => {
+        if (err) {
+            console.log(`=== ERROR: COULDN'T GET USER CUISINES: ${err} ===`);
+            res = 500;
+        }
+        else {
+            console.log(result);
+            res = result;
+        }
+    });
+
+    console.log(`RES ${res}`);
+    return res;
+}
+
+app.post("/login", (req, res) => {
+    ` 
+        Authenticate user by checking if their credentials exist in the database
+
+        NOTE - Empty arrays returned from a query means the query execution was successful,
+        but no matching data was found. Exception handled by returning 404 not found
+    `
+    // Get and validate user input
+    let username = req.body.name;
+    const select_user = `SELECT * FROM users WHERE name=?`;
+
+    if (!username) {
+        return res.json({
+            "status": 404,
+            "body": "Please enter your username"
+        });
+    }
+
+    // Fetch user details (id, name, budget, and preferences) from the database
+    db.query(select_user, [username,], async(err, result) => {
+        if (err) {
+            console.log(`=== ERROR LOCATING PROVIDED USER: ${err} ===`);
+            return res.json({
+                "status": 400,
+                "body": "User not found, please try again"
+            });
+        } 
+
+        // Alert user if no matching username found
+        if (result.length === 0) {
+            console.log(` === ERROR: USER NOT FOUND ===`);
+
+            return res.json({
+                "status": 400,
+                "body": "User not found, please try again"
+            });
+        }
+        else {
+            // Return user data if login successful and cache user ID
+            console.log(`=== SUCCESSFULLY LOCATED USER ${username}, ID: ${result[0].ID} ===`);
+
+            // Get user's saved cuisines and return as part of response
+            const pref_cuisines = await fetchCuisines(result[0].ID);
+
+            if (pref_cuisines === 500) {
+                return res.json({
+                    "status": 500,
+                    "body": "Error getting saved cuisines"
+                });
+            }
+
+            cache.set("user", result[0]);
+            // cache.set("pref_cuisines", pref_cuisines);
+
+            console.log(`Cached user - ${cache.get("user")}`);
+            console.log(`Cuisines: ${pref_cuisines}`);
+
+            // Send user data and preferred cuisines to frontend
+            return res.json({
+                "status": 200,
+                "body": {
+                    "user": result[0],
+                    "cuisines": pref_cuisines
+                }
+            });
+            
+        }
+    });
+
+   
+});
+
+// app.post("/post-preferences", (req, res) => {
+//     ` Save user preferences to database`
+//     // get all user info
+//     const name = req.body.name;
+//     const budget = req.body.budget;
+//     const cuisines = req.body.cuisine;
+>>>>>>> feature/login
 
     // Parse request to get all user info
     let name = req.body.name;
@@ -201,12 +306,19 @@ function parseResponse(meal) {
             newMeal["mealImage"] = meal["thumbnail_url"];
             newMeal["mealAltText"] = meal["thumbnail_alt_text"];
 
+<<<<<<< HEAD
             parsedMeals.push(newMeal);
         });
         return parsedMeals;
 
     } catch (err){
         return {"status": 500, "body": `Error parsing meals: ${err}`}
+=======
+        // Cache parsed data
+        cache.set(meal, newMeal);
+    } catch {
+        console.error("There was an error parsing the data");
+>>>>>>> feature/login
     }
 }
 
