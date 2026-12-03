@@ -30,7 +30,7 @@ export default function PreferencesForm(){
             let response = await submitPreferences();
 
             if (response.status == 200) {
-                return router.replace("../(tabs)/Settings");
+                return router.replace("../(tabs)/Dashboard");
             } else {
                 // TO-DO - MAKE ALERT THAT DISPLAYS ERROR MESSAGE AND RETURNS USER TO PAGE 1 OF FORM
                 console.log(`${response.body}`);
