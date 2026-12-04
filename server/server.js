@@ -179,7 +179,7 @@ db.connect((err) => {
 //     return res;
 // }
 
-app.post("/login", async(req, res) => {
+app.post("/login", (req, res) => {
     ` 
         Authenticate user by checking if their credentials exist in the database
 
@@ -257,6 +257,50 @@ app.post("/login", async(req, res) => {
         return res.json({
             "status": 500,
             "body": `Internal error: ${err}`
+        });
+    }
+});
+
+// ===========================================================
+// EXTERNAL API REQUESTS
+// ===========================================================
+app.post("/update-preferences", (req, res) => {
+    ` 
+        Update database with new user data. If no new data is provided, use cached data
+    `
+    try {
+        const { name, budget, cuisine } = req.body; // Get and validate user input
+        const user = cache.get("user");
+
+        const update_user = `UPDATE users SET name = ?, budget=? WHERE id=?`
+        // TO-DO - UPDATE CUISINE PREFERENCES
+
+        // Update user name, budget, and preferences from the database
+        db.query(update_user, 
+            [ name || user["name"], 
+              budget || user["budget"], 
+              user["ID"]
+            ], 
+            (err, result) => {
+                if (err) {
+                    return res.json({ 
+                        "status": 400,
+                        "body": `Error processing your request: ${err}`
+                    });
+
+                }
+                else {
+                    return res.json({
+                        "status": 200,
+                        "body": "Successfully updated user data"
+                    });
+                }
+            });
+        
+    } catch (err) {
+        return res.json({
+            "status": 500,
+            "body": `Internal server error: ${err}`
         });
     }
 });

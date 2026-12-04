@@ -7,31 +7,30 @@ import TextInputScreen from "../preferences/TextInputScreen";
 // Editable view of user profile
 function EditPreferences() {
     // Store all the input fields for user data
-    const fields = { 
-        "name" : <TextInputScreen id={preferencesMetadata["name"]["key"]} inputType={preferencesMetadata[0]["input_type"]}/>, 
-        // "cuisine" : <MultiselectScreen id={preferencesMetadata["cuisine"]["key"]} options={preferencesMetadata[1]["input_type"]}/>,
-        "budget" : <TextInputScreen id={preferencesMetadata[2]["budget"]} inputType={preferencesMetadata[2]["input_type"]}/>
-    }
-    // allow user to change their set preferences
+    const fields = [ 
+        [ "name", <TextInputScreen id={preferencesMetadata[0]["key"]} inputType={preferencesMetadata[0]["input_type"]}/> ], 
+        [ "budget", <TextInputScreen id={preferencesMetadata[2]["key"]} inputType={preferencesMetadata[2]["input_type"]}/> ]
+    ];
+    //[ "cuisine",<MultiselectScreen id={preferencesMetadata[3]["key"]} options={preferencesMetadata[1]["input_type"]}/>],
+
+    // Allow users to edit their profile
     return(
-        <View>
-            <Text> User is currently editing their profile </Text>
-        </View>
-    )
+        fields && fields.map(([key, field]) => 
+            <View key={key} classname="flex-1" >
+                <Text classname="text-xl"> { key } </Text>
+                <Text classname="text-lg"> { field } </Text> 
+            </View>
+        )
+    );
 }
 
 // Static view of user profile
 function ViewPreferences() {
     // Get user preferences
-    // const { preferences } = useFormContext();
-    const preferences = {
-        "name": "Kayla",
-        "budget": 300
-    }
-
+    const { preferences } = useFormContext();
+    
     // convert preferences into an array to display all elements
     const savedPreferences = Object.entries(preferences);
-    console.log(savedPreferences);
 
     return(
         savedPreferences && savedPreferences.map(([key, data]) => 
@@ -49,15 +48,34 @@ export default function Settings() {
     `
     // Variable toggles between static (read only) and editing states
     const [ isEditing, setIsEditing ] = useState(false);
+    const [ error, setError ] = useState("");
+
+    const { updatePreferences } = useFormContext();
+
+    // Update database with user data if user is currently editing, else 
+    const handleEdits = async () => {
+        if (isEditing) {
+            let response = await updatePreferences();
+
+            if (response.status !== 200) {
+                setError(response.body);
+                return;
+            }
+        }
+
+        // Toggle between editing and static states
+        setIsEditing(!isEditing);
+    }
 
     return(
         <View className="flex-1 p-6 bg">
             <Text className="text-5xl/[2] text-primaryGreen text-left font-small"> Settings </Text>
-            <Pressable classname="self-end" onPress={() => setIsEditing(!isEditing)}>
+            <Pressable classname="self-end" onPress={() => handleEdits()}>
                 <Text className="m-2 text-2xl font-md">{ isEditing ? "Save" : "Edit" }</Text>
             </Pressable>
 
             {/* Toggle between editing and static view of profile based on isEditing value */}
+            { error ? <Text> {error} </Text> : null }
             { isEditing ?  <EditPreferences /> : <ViewPreferences /> }
         </View>
     )

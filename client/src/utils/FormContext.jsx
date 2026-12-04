@@ -6,6 +6,7 @@
 `
 import { createContext, useContext, useState } from "react";
 import { preferencesMetadata } from "./preferences_metadata";
+import { API_URL } from "./config";
 
 const FormContext = createContext({});
 
@@ -29,16 +30,16 @@ export function FormContextProvider({children}) {
     `
     const [ preferences, setPreferences ] = useState(initialPreferences);
     const [currPage, setCurrPage] = useState(0);
-    console.log(`Context preferences: ${JSON.stringify(preferences)}`);
-    
+
     // save user preferences based on text input of current question
     const handlePreferences = (id, value) => {
         setPreferences((prev) => ( { ...prev, [id]: value } ))
     }
 
+    // Save user data to database
     const submitPreferences = async() => {
         try {
-            let response = await fetch("http://localhost:3000/create-user", {
+            let response = await fetch(`${API_URL}/create-user`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(preferences)
@@ -55,14 +56,32 @@ export function FormContextProvider({children}) {
         } 
     }
 
+    // Update user data to database
+    const updatePreferences = async() =>{
+        try {
+            let response = await fetch(`${API_URL}/update-preferences`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(preferences)
+            });
+            let data = await response.json();
+
+            // Return response to calling component to handle response
+            return data;
+        } catch (error) {
+            console.log(`Error creating new user: ${error}`);
+        } 
+    }
+
     return(
         <FormContext.Provider value={{ 
             preferences, 
-            setPreferences,
             currPage, 
+            setPreferences,
             setCurrPage, 
             handlePreferences,
-            submitPreferences }}>
+            submitPreferences,
+            updatePreferences }}>
             {children}
         </FormContext.Provider>
     );
