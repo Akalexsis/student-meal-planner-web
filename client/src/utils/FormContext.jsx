@@ -29,7 +29,8 @@ export function FormContextProvider({children}) {
     `
     const [ preferences, setPreferences ] = useState(initialPreferences);
     const [currPage, setCurrPage] = useState(0);
-
+    console.log(`Context preferences: ${JSON.stringify(preferences)}`);
+    
     // save user preferences based on text input of current question
     const handlePreferences = (id, value) => {
         setPreferences((prev) => ( { ...prev, [id]: value } ))
@@ -57,6 +58,7 @@ export function FormContextProvider({children}) {
     return(
         <FormContext.Provider value={{ 
             preferences, 
+            setPreferences,
             currPage, 
             setCurrPage, 
             handlePreferences,

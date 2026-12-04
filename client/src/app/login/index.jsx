@@ -2,6 +2,7 @@
 import { View, Text, Pressable, TextInput } from "react-native";
 import { useState } from "react";
 import { Link, router } from "expo-router";
+import { useFormContext } from "../../utils/FormContext";
 import { API_URL } from "../../utils/config";
 
 export default function LoginForm() {
@@ -12,19 +13,19 @@ export default function LoginForm() {
         username (string) - data entered by the user. Used to validate the user
         error (string) - creates an 
     `
+    const { setPreferences } = useFormContext();
     const [ username, setUsername ] = useState("");
     const [ error, setError ] = useState("");
 
     const handleLogin = async() => {
-        console.log(`EXECUTING LOG IN`);
-        
         try {
-            let response = await fetch(`${API_URL}/login`, {
+            const response = await fetch(`${API_URL}/login`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({"name": username})
             });
-            let data = await response.json();
+            const data = await response.json();
+            const user = await data["body"]["user"]
 
             console.log(`Login fetch response: ${JSON.stringify(response)}, data: ${JSON.stringify(data)}`);
 
@@ -33,7 +34,14 @@ export default function LoginForm() {
                 setUsername("");
                 setError("");
 
-                router.replace("../(tabs)/Dashboard");
+                // Save user data to context
+                setPreferences({
+                    "name": user["name"],
+                    // "cuisine": body["cuisines"]
+                    "budget": user["budget"],
+
+                });
+                router.replace("../(tabs)/Settings");
             }
             else {
                 setError(data.body);
@@ -51,7 +59,7 @@ export default function LoginForm() {
             <Text className="text-5xl/[2] text-primaryGreen text-center font-small">
                 Student Meal Planner
             </Text>
-            <Text className="text-secondaryGreen text-lg text-center">
+            <Text className="text-secondaryGreen text-xl text-center">
                 Please enter username below to login to app
             </Text>
 
@@ -60,7 +68,7 @@ export default function LoginForm() {
                 { error ? error : null } 
             </Text>
 
-            <Text className="mb-2 text-secondaryGreen text-lg">
+            <Text className="mb-2 p-2 w-28 text-secondaryGreen text-lg rounded-md">
                 Login
             </Text>
             <TextInput 

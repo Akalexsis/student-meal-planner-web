@@ -3,6 +3,7 @@
 `
 import { FlatList, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useState, useEffect } from "react";
+import { preferences, useFormContext } from "../../utils/FormContext.jsx";
 import { API_URL } from "../../utils/config.js";
 
 function MealCard({meal}) {
@@ -38,6 +39,7 @@ export default function Dashboard() {
         cuisines (arr: Object) - Stores all meals and data associated with each meal
         mealType (arr: str) - Stores the different meal categories users can choose from
     `
+    const [ preferences ] = useFormContext();
     const [ error, setError ] = useState("");
     const [ loading, setLoading ] = useState(true);
 
@@ -50,6 +52,7 @@ export default function Dashboard() {
             const data = await response.json();
             const body = data["body"]
 
+            console.log(`Dashboard response: ${body}`);
             // extract cuisine labels and their details
             setMealType(Object.keys(body));
             setCuisines(body);
@@ -66,7 +69,7 @@ export default function Dashboard() {
     return(
         <ScrollView className="flex-1 p-8">
             <Text> 
-                Test's Dashboard 
+                { preferences["name"] }'s Dashboard 
             </Text>
             {/* Display fetched cuisines by category if fetch was successful, else display error message */}
             {

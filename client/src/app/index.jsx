@@ -12,7 +12,7 @@ export default function Index() {
         Login or click the button below to get started.
       </Text>
 
-      <Link className="ml-auto mr-auto mt-2 mb-2 p-2 w-28
+      <Link className="ml-auto mr-auto mt-2 mb-2 p-2 w-28 
                         text-primaryGreen text-lg text-center bg rounded-md
                         hover:bg-primaryGreen hover:text"
                         href="/login">

@@ -23,7 +23,7 @@ export const preferencesMetadata = [
             "mediterranean",
             "thanksgiving_classics", 
             "italian",
-             "desserts"
+            "desserts"
         ],
         required : "true"
     },
