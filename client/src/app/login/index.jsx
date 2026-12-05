@@ -37,11 +37,11 @@ export default function LoginForm() {
                 // Save user data to context
                 setPreferences({
                     "name": user["name"],
-                    // "cuisine": body["cuisines"]
+                    "cuisine": body["mealTags"],
                     "budget": user["budget"],
 
                 });
-                router.replace("../(tabs)/Settings");
+                router.replace("../(tabs)/Dashboard");
             }
             else {
                 setError(data.body);
@@ -65,7 +65,7 @@ export default function LoginForm() {
                 { error ? error : null } 
             </Text>
 
-            <Text className="mb-2 p-2 w-28 text-secondaryGreen text-lg rounded-md">
+            <Text className="mb-2 p-2 w-28 text-secondaryGreen text-lg">
                 Login
             </Text>
             <TextInput 

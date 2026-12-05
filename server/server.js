@@ -91,112 +91,66 @@ app.get("/session", (req, res) => {
     }
 });
 
-// function savePreferences(user_id, cuisines) {
-//     ` 
-//         Save all user's preferred meals to the database for long term storage
-//         Cache the preferred meals for faster data access while user on app
-//         Function only used when new user creates an account. Separate API function
-//         used to update user preferences.
+app.post("/create-user", (req, res) => {
+    ` Save user name, budget, and cuisine preferences to database `
+    const { name, budget, cuisines } = req.body; // Parse request to get all user info
+    console.log(`Passed values: name - ${name}, budget - ${budget}, cuisines - ${cuisines}`);
 
-//         user_id - integer that uniquely identifies the user
-//         cuisine - array of the user's preferred cuisines (min 3 cuisines, max 5)
-//     `
-//     console.log(`=== SAVING ${cuisines} FOR USER ${user_id} === `);
-//     // Store each listed cuisine in preferences table
-//     const insert_cuisine = `INSERT INTO preferences(user_id, cuisine) VALUES(?,?)`;
+    // Check that the name hasn't already been taken
+    const hasName = `SELECT * FROM users WHERE name=?`;
+    const insert_user = `INSERT INTO users(name, budget) VALUES(?,?)`;
+    const insert_cuisine = `INSERT INTO preferences(user_id, cuisine) VALUES(?,?)`;
 
-//     db.query(insert_cuisine, [user_id, cuisines,], (err) => {
-//         if (err) return;
-//     });
+    db.query(hasName, [name,], (err, result) => {
+        if (err) {
+            console.log(" === ERROR LOCATING USER === ");
+            return res.json({
+                "status": 500,
+                "body": "Error: Failed to process request"});
+        }
 
-//     console.log("=== SUCCESSFULLY SAVED CUISINES ===");
-// }
+        // If a result is returned from this query, then name already taken
+        if (result.length > 0) { 
+            return res.json({
+                "status": 400,
+                "body": "Error: Username already taken"
+            }); 
+        }
+        else {
+            db.query(insert_user, [name, budget,], async(err, result) => {
+                console.log(`Insert user result: ${JSON.stringify(result)}`);
 
-// app.post("/create-user", (req, res) => {
-//     ` Save user name, budget, and cuisine preferences to database `
-//     console.log(`=== CREATING NEW USER ===`);
-    
-//     // Parse request to get all user info
-//     let name = req.body.name;
-//     let budget = req.body.budget;
-//     let cuisines = req.body.cuisine;
-//     console.log(`Passed values: name - ${name}, budget - ${budget}, cuisines - ${cuisines}`);
-
-//     // Check that the name hasn't already been taken
-//     const hasName = `SELECT * FROM users WHERE name=?`;
-
-//     db.query(hasName, [name,], (err, result) => {
-//         console.log(`HasName result: ${JSON.stringify(result)}`);
-
-//         if (err) {
-//             console.log(" === ERROR LOCATING USER === ");
-//             return res.json({
-//                 "status": 500,
-//                 "body": "Error: Failed to process request"});
-//         }
-
-//         // If a result is returned from this query, then name already taken
-//         if (result.length > 0) { 
-//             return res.json({
-//                 "status": 400,
-//                 "body": "Error: Username already taken"
-//             }); 
-//         }
-//         else {
-//             const insert_user = `INSERT INTO users(name, budget) VALUES(?,?)`;
-
-//             db.query(insert_user, [name, budget,], async(err, result) => {
-//                 console.log(`Insert user result: ${JSON.stringify(result)}`);
-
-//                 if (err) {
-//                     console.log(` === ERROR CREATING NEW USER: ${err} === `);
-//                     return res.json({ 
-//                         "status": 500,
-//                         "body": `Error: Cannot create a new user, ${err}`
-//                     });
-//                 }
-//                 else { 
-//                     console.log(` === SUCCESSFULLY CREATED NEW USER === `);
-//                     await new Promise((resolve, reject) => {
-//                         try { savePreferences(result.insertId, cuisines) }
-//                         catch (err) { }
-//                     } ); 
+                if (err) {
+                    console.log(` === ERROR CREATING NEW USER: ${err} === `);
+                    return res.json({ 
+                        "status": 500,
+                        "body": `Error: Cannot create a new user, ${err}`
+                    });
+                }
+                else { 
+                    console.log(` === SUCCESSFULLY CREATED NEW USER === `);
                     
-//                     // Store returned user ID in a new user session
-//                     cache.set("user", { "ID": result.insertId, "name": name, "budget": budget });
-//                     cache.set("mealTags", cuisines);
+                    db.query(insert_cuisine, [result.insertId, cuisines], (err, result) => {
+                        console.log(result);
 
-//                     return res.json({
-//                         "status": 200,
-//                         "id": result.insertId,
-//                         "body": `Successfully created user ${name}`
-//                     });
-//                 }
-//             })
-//         }
-//     });
-// });
+                        if (err) console.log(" == ERROR INSERTING CUISINES ");
+                        else console.log(` == SUCCESSFULLY INSERTED CUISINES ==`);
+                    });
+                    
+                    // Store returned user ID in a new user session
+                    cache.set("user", { "ID": result.insertId, "name": name, "budget": budget });
+                    cache.set("mealTags", cuisines);
 
-// const fetchCuisines = async(id) =>{
-//     ` Fetch all user preferred cuisines from database`
-
-//     const select_prefs = "SELECT cuisine FROM preferences WHERE user_id=?";
-//     let res = [];
-
-//     db.query(select_prefs, [id], (err, result) => {
-//         if (err) {
-//             console.log(`=== ERROR: COULDN'T GET USER CUISINES: ${err} ===`);
-//             res = 500;
-//         }
-//         else {
-//             console.log(result);
-//             res = result;
-//         }
-//     });
-
-//     console.log(`RES ${res}`);
-//     return res;
-// }
+                    return res.json({
+                        "status": 200,
+                        "id": result.insertId,
+                        "body": `Successfully created user ${name}`
+                    });
+                }
+            })
+        }
+    });
+});
 
 app.post("/login", (req, res) => {
     ` 
@@ -242,34 +196,27 @@ app.post("/login", (req, res) => {
                 userData = result[0];
 
                 cache.set("user", userData);
-                return res.json({
-                    "status": 200,
-                    "body": {
-                        "user": result[0],
+                // Fetch all user cuisines and save to cache
+                db.query(select_prefs, [result[0].ID], (err, result) => {
+                    if (!err) {
+                        const tags = result.map((item) => item.cuisine);
+
+                        userData["mealTags"] = tags;
+                        cache.set("mealTags", tags);
                     }
+
+                    console.log(userData);
+
+                    return res.json({
+                        "status": 200,
+                        "body": {
+                            "user": userData,
+                        }
+                    });
                 });
+                
             }
         });
-        
-        // Use returned user ID to fetch user preferences
-        // new Promise((resolve, reject) => {
-        //     resolve(
-        //         db.query(select_prefs, [userData.ID,], (err, result) => {
-        //         if (err) { 
-        //             console.log(`=== ERROR: COULDN'T GET USER CUISINES: ${err} ===`); 
-        //             return res.json({
-        //                 "status": 500,
-        //                 "body": "Error getting preferred cuisines, please try again"
-        //             });
-        //         }
-        //         else {
-        //             console.log(result);
-        //             userData["cuisines"] = result.map((item) => item["cuisine"]);
-        //         }
-        //     }))
-        // }
-        // );
-        
 
     } catch (err) {
         return res.json({
@@ -289,9 +236,10 @@ app.post("/update-preferences", (req, res) => {
     try {
         const { name, budget, cuisine } = req.body; // Get and validate user input
         const user = cache.get("user");
+        const meals = cache.get("mealTags")
 
         const update_user = `UPDATE users SET name = ?, budget=? WHERE id=?`
-        // TO-DO - UPDATE CUISINE PREFERENCES
+        const update_cuisines = `UPDATE preferences SET cuisine = ? WHERE user_id=?`
 
         // Update user name, budget, and preferences from the database
         db.query(update_user, 
@@ -308,6 +256,11 @@ app.post("/update-preferences", (req, res) => {
 
                 }
                 else {
+                    // db.query(update_cuisines, [ cuisine || meals ], (err, result) => {
+                    //     if (err) console.log(" == ERROR UPDATING CUISINES ");
+                    //     else console.log(" == SUCCESSFULLY UPDATED CUISINES ");
+                    // });
+
                     return res.json({
                         "status": 200,
                         "body": "Successfully updated user data"
@@ -342,7 +295,11 @@ app.get("/delete-user", (req,res) => {
 
             } else {
                 console.log(" == SUCCESSFULLY DELETED USER == ");
-                // Clear cache to remove any saved data
+                db.query(delete_prefs, [user.ID,], (err, result) => {
+                    if (err) console.log(" == ERROR DELETING CUISINES ");
+                    else console.log(" == SUCCESSFULLY DELETED CUISINES ");
+                });
+                
                 cache.flushAll();
 
                 return res.json({
@@ -350,128 +307,129 @@ app.get("/delete-user", (req,res) => {
                     "body" : "Successfully deleted user profile"
                 });
             }
-        })
+        });
     } catch (err) {
         return res.json({
             "status": 500, 
             "body" : `Error deleting user profile: ${err}`
         });
     }
-})
+});
+
 // ===========================================================
 // EXTERNAL API REQUESTS
 // ===========================================================
 // Sanitize data from API request
-// function parseResponse(meals) {
-//     `  
-//         Extract necessary data from API request and save data for each meal as an object.
-//         Object keys specify the type of data being saved including:
-//         name - name of the meal, instructions - meal recipe, ingredients - meal
-//         ingredients, serving_size - meal serving size, ...
+function parseResponse(meals) {
+    `  
+        Extract necessary data from API request and save data for each meal as an object.
+        Object keys specify the type of data being saved including:
+        name - name of the meal, instructions - meal recipe, ingredients - meal
+        ingredients, serving_size - meal serving size, ...
 
-//         The values are the actual values pulled from the API respone. When parsing the
-//         data, the keys come directly from the Tasty API documentation. The new object is then 
-//         added to an array parsedMeals.
-//     `
-//     try {
-//         // Store all parsed meals
-//         let parsedMeals = [];
+        The values are the actual values pulled from the API respone. When parsing the
+        data, the keys come directly from the Tasty API documentation. The new object is then 
+        added to an array parsedMeals.
+    `
+    try {
+        // Store all parsed meals
+        let parsedMeals = [];
 
-//         // Extract necessary data from each meal and save parsed result to parsedMeals
-//         meals.forEach((meal) => {
-//             let newMeal = new Object();
+        // Extract necessary data from each meal and save parsed result to parsedMeals
+        meals.forEach((meal) => {
+            let newMeal = new Object();
 
-//             newMeal["name"] = meal["name"];
-//             newMeal["instructions"] = meal["instructions"];
-//             newMeal["ingredients"] = meal["sections"][0]["components"];
+            newMeal["name"] = meal["name"];
+            newMeal["instructions"] = meal["instructions"];
+            newMeal["ingredients"] = meal["sections"][0]["components"];
 
-//             newMeal["serving_size"] = meal["num_servings"];
-//             newMeal["cook_time"] = meal["total_time_minutes"];
+            newMeal["serving_size"] = meal["num_servings"];
+            newMeal["cook_time"] = meal["total_time_minutes"];
 
-//             newMeal["mealPrice"] = meal["price"]["total"];
-//             newMeal["mealImage"] = meal["thumbnail_url"];
-//             newMeal["mealAltText"] = meal["thumbnail_alt_text"];
+            newMeal["mealPrice"] = meal["price"]["total"];
+            newMeal["mealImage"] = meal["thumbnail_url"];
+            newMeal["mealAltText"] = meal["thumbnail_alt_text"];
 
-//             parsedMeals.push(newMeal);
-//         });
-//         return parsedMeals;
+            parsedMeals.push(newMeal);
+        });
+        return parsedMeals;
 
-//     } catch (err){
-//         return {"status": 500, "body": `Error parsing meals: ${err}`}
-//     }
-// }
+    } catch (err){
+        return {"status": 500, "body": `Error parsing meals: ${err}`}
+    }
+}
 
-// // Fetch data for a specific cuisine tag and parse response data
-// async function getCuisines(cuisine) {
-//     try {
-//         const response = await fetch(`${process.env.MEALS_ENDPOINT}?from=0&size=7&tags=${cuisine}`,
-//             {
-//             headers: {
-//                 "x-rapidapi-host": "tasty.p.rapidapi.com",
-//                 "x-rapidapi-key" : process.env.API_AUTH_KEY
-//             }
-//             }
-//         );
-//         const data = await response.json();
+// Fetch data for a specific cuisine tag and parse response data
+async function getCuisines(cuisine) {
+    try {
+        const response = await fetch(`${process.env.MEALS_ENDPOINT}?from=0&size=7&tags=${cuisine}`,
+            {
+            headers: {
+                "x-rapidapi-host": "tasty.p.rapidapi.com",
+                "x-rapidapi-key" : process.env.API_AUTH_KEY
+            }
+            }
+        );
+        const data = await response.json();
 
-//         // Parse API response 
-//         let meals = parseResponse(data["results"]);
-//         console.log(meals);
-//         return meals;
-//     } 
-//     catch (err) {
-//         return {"status": 500, "body": `Error fetching meals: ${err}`}
-//     }
-// };
+        // Parse API response 
+        let meals = parseResponse(data["results"]);
+        return meals;
+    } 
+    catch (err) {
+        return {"status": 500, "body": `Error fetching meals: ${err}`}
+    }
+};
 
-// // Fetch meal data for each preferred cuisine
-// app.get("/get-cuisines", async (req, res) => {
-//     try {
-//         // Save meal data for each meal in object to return all data in one API response
-//         let cuisinesResponse = new Object();
+// Fetch meal data for each preferred cuisine
+app.get("/get-cuisines", async (req, res) => {
+    try {
+        // Save meal data for each meal in object to return all data in one API response
+        let cuisinesResponse = new Object();
 
-//         // Get array of user preferred cuisines
-//         let cuisineTags = cache.get("mealTags");
-//         console.log(`Tags: ${cuisineTags}`);
+        // Get array of user preferred cuisines
+        let cuisineTags = cache.get("mealTags");
+        // const cuisineTags = ["north_american", "easy", "desserts"];
+        console.log(`Tags: ${cuisineTags}`);
 
-//         // Set default cuisine values if no preferences are provided
-//         if (cuisineTags === undefined) {
-//             cuisineTags = ["north_american", "easy", "desserts"];
-//             cache.set("mealTags", cuisineTags);
-//         }
+        // Set default cuisine values if no preferences are provided
+        if (cuisineTags === undefined) {
+            cuisineTags = ["north_american", "easy", "desserts"];
+            cache.set("mealTags", cuisineTags);
+        }
 
-//         // Retrieve tag data from cache or make API call to endpoint if tag data not already saved
-//         await Promise.all(
-//             cuisineTags.map(async (tag) => {
-//                 const hasTag = cache.get(tag);
+        // Retrieve tag data from cache or make API call to endpoint if tag data not already saved
+        await Promise.all(
+            cuisineTags.map(async (tag) => {
+                const hasTag = cache.get(tag);
 
-//                 // Store cuisine tag and data if it exists in cache, else fetch meal data
-//                 if (hasTag === undefined) {
-//                     const newMeals = await getCuisines(tag);
+                // Store cuisine tag and data if it exists in cache, else fetch meal data
+                if (hasTag === undefined) {
+                    const newMeals = await getCuisines(tag);
 
-//                     cache.set(tag, newMeals);
-//                     cuisinesResponse[tag] = newMeals
-//                 }
-//                 else { 
-//                     cuisinesResponse[tag] = hasTag;
-//                 }
-//             })
-//         );
-//         console.log(cuisinesResponse);
+                    cache.set(tag, newMeals);
+                    cuisinesResponse[tag] = newMeals
+                }
+                else { 
+                    cuisinesResponse[tag] = hasTag;
+                }
+            })
+        );
+        // console.log(cuisinesResponse);
 
-//         res.json({
-//             "status": 200, 
-//             "body": cuisinesResponse
-//         });
+        res.json({
+            "status": 200, 
+            "body": cuisinesResponse
+        });
         
-//     } catch (error) {
-//         res.json({
-//                     "status": 500, 
-//                     "body": `Failed to fetch cuisines: ${error}`,
-//                 });
-//     }
+    } catch (error) {
+        res.json({
+            "status": 500, 
+            "body": `Failed to fetch cuisines: ${error}`,
+        });
+    }
     
-// });
+});
 
 // ===========================================================
 // LOGOUT

@@ -5,7 +5,7 @@ import { FormContextProvider } from "../utils/FormContext";
 export default function RootLayout() {
   return( 
     <FormContextProvider>
-      <Stack />
+      <Stack screenOptions={{ headerShown: false }}/>
     </FormContextProvider>
   );
 }

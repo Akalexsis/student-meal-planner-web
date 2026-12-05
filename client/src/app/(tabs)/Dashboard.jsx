@@ -9,8 +9,10 @@ import Session from "../../components/Session.jsx";
 
 function MealCard({meal}) {
     ` UI container for each meal `
+    const [ inCart, setInCart ] = useState(false);
+
     const toCart = (ingredients) => {
-        console.log('Added to cart');
+        setInCart(!inCart);
     }
 
     return(
@@ -22,9 +24,9 @@ function MealCard({meal}) {
             <Text className="p-3"> Cook time: { meal["cook_time"] } minutes | ${ meal["mealPrice"] }</Text>
             <Pressable 
                 className=""
-                onPress={toCart}
+                onPress={() => toCart()}
             >
-                <Text> Add to Cart </Text>
+                <Text> { inCart ? "In Cart" : "Add to Cart" }</Text>
             </Pressable>
         </View>
     );
@@ -72,8 +74,8 @@ export default function Dashboard() {
     // Fetch all preferences to render to screen
     return(
         !session ? <Session /> :
-        <ScrollView className="flex-1 p-8">
-            <Text> 
+        <ScrollView className="flex-1 p-6 bg">
+            <Text className="text-5xl/[2] text-primaryGreen text-left font-small"> 
                 { preferences["name"] }'s Dashboard 
             </Text>
             {/* Display fetched cuisines by category if fetch was successful, else display error message */}
@@ -84,7 +86,7 @@ export default function Dashboard() {
                     {
                         return(
                             <View key={key}>
-                                <Text> {type} </Text>
+                                <Text classname="text-secondaryGreen text-lg"> {type} </Text>
                                 <FlatList
                                     data={cuisines[type]}
                                     renderItem={({item}) => <MealCard meal={item} />}
