@@ -72,6 +72,26 @@ db.connect((err) => {
 // ===========================================================
 // AUTHENTICATION AND USER CREATION
 // ===========================================================
+app.get("/session", (req, res) => {
+    // Check if there is an active user session for app security
+    const isSession = cache.has("user");
+    console.log(isSession);
+
+    // If no active session, prevent authorization into app
+    if (!isSession) {
+        return res.json({
+            "status": 400,
+            "body" : "No active user session"
+        });
+
+    } else {
+        return res.json({
+            "status": 200,
+            "body" : "Active user session"            
+        })
+    }
+});
+
 // function savePreferences(user_id, cuisines) {
 //     ` 
 //         Save all user's preferred meals to the database for long term storage
@@ -262,7 +282,7 @@ app.post("/login", (req, res) => {
 });
 
 // ===========================================================
-// EXTERNAL API REQUESTS
+// UPDATE AND DELETE USER DATA
 // ===========================================================
 app.post("/update-preferences", (req, res) => {
     ` 

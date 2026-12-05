@@ -28,8 +28,25 @@ export function FormContextProvider({children}) {
         preferences (object) - stores all user preferences from preferences form
         currPage - stores current page index of multi-page form, initialize at 0
     `
+    // Save all user data and track user sessions
+    const [ session, setSession ] = useState(false);
     const [ preferences, setPreferences ] = useState(initialPreferences);
     const [currPage, setCurrPage] = useState(0);
+
+    // Require user to login or create an account if they are not logged in
+    const isActive = async() => {
+        try {
+            console.log(" == VERIFYING SESSION == ");
+            const response = await fetch(`${API_URL}/session`);
+            const data = await response.json();
+    
+            console.log(data);
+            if (data.status === 200 ) setSession(true);
+
+        } catch (err) {
+            console.log(`Error authenticating user`);
+        }
+    }
 
     // save user preferences based on text input of current question
     const handlePreferences = (id, value) => {
@@ -76,7 +93,9 @@ export function FormContextProvider({children}) {
     return(
         <FormContext.Provider value={{ 
             preferences, 
+            session,
             currPage, 
+            isActive,
             setPreferences,
             setCurrPage, 
             handlePreferences,

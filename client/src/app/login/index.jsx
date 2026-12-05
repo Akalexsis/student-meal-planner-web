@@ -47,10 +47,7 @@ export default function LoginForm() {
                 setError(data.body);
             }
 
-        } catch (err) {
-            console.log(`Error authenticating user: ${err}`);
-            setError(err);
-        }
+        } catch (err) { setError(err); }
     }
 
     return(
@@ -79,7 +76,7 @@ export default function LoginForm() {
                 autoCorrect={false}
                 autoCapitalize="none"
             />
-            <Pressable className="m-auto mt-4 mb-2 p-2 w-20 bg/100 hover:bg-primaryOrange hover:font-medium border-2 border-primaryGreen rounded-100"
+            <Pressable className="m-auto mt-4 mb-2 p-2 w-20 bg/100 hover:bg-primaryOrange hover:font-medium border-2 border-primaryGreen rounded-md"
                 onPress={handleLogin}
             >
                 <Text className="text-primaryGreen text-lg text-center"> Login </Text>

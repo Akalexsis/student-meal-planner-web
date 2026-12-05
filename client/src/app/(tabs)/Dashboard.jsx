@@ -5,6 +5,7 @@ import { FlatList, Image, Pressable, ScrollView, Text, View } from "react-native
 import { useState, useEffect } from "react";
 import { preferences, useFormContext } from "../../utils/FormContext.jsx";
 import { API_URL } from "../../utils/config.js";
+import Session from "../../components/Session.jsx";
 
 function MealCard({meal}) {
     ` UI container for each meal `
@@ -39,13 +40,16 @@ export default function Dashboard() {
         cuisines (arr: Object) - Stores all meals and data associated with each meal
         mealType (arr: str) - Stores the different meal categories users can choose from
     `
-    const [ preferences ] = useFormContext();
+    const { preferences, session, isActive } = useFormContext();
     const [ error, setError ] = useState("");
     const [ loading, setLoading ] = useState(true);
 
     const [ mealType, setMealType ] = useState([]);
     const [ cuisines, setCuisines ] = useState({});
     
+    // Verify active user session before granting user access to app
+    useEffect(() => { isActive() }, []);
+
     const fetchCuisines = async() => {
         try {
             const response = await fetch(`${API_URL}/get-cuisines`);
@@ -67,6 +71,7 @@ export default function Dashboard() {
     
     // Fetch all preferences to render to screen
     return(
+        !session ? <Session /> :
         <ScrollView className="flex-1 p-8">
             <Text> 
                 { preferences["name"] }'s Dashboard 

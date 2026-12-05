@@ -1,8 +1,9 @@
 import { Pressable, Text, View } from "react-native";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFormContext } from "../../utils/FormContext";
 import { preferencesMetadata } from "../../utils/preferences_metadata";
 import TextInputScreen from "../preferences/TextInputScreen";
+import Session from "../../components/Session";
 
 // Editable view of user profile
 function EditPreferences() {
@@ -50,8 +51,9 @@ export default function Settings() {
     const [ isEditing, setIsEditing ] = useState(false);
     const [ error, setError ] = useState("");
 
-    const { updatePreferences } = useFormContext();
-
+    const { session, isActive, updatePreferences } = useFormContext();
+    useEffect(() => { isActive() }, []);
+ 
     // Update database with user data if user is currently editing, else 
     const handleEdits = async () => {
         if (isEditing) {
@@ -68,6 +70,9 @@ export default function Settings() {
     }
 
     return(
+        // Verify user is logged in before granting access to app
+        !session ? <Session /> :
+
         <View className="flex-1 p-6 bg">
             <Text className="text-5xl/[2] text-primaryGreen text-left font-small"> Settings </Text>
             <Pressable classname="self-end" onPress={() => handleEdits()}>
