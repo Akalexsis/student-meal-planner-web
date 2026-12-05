@@ -58,7 +58,6 @@ export default function Dashboard() {
             const data = await response.json();
             const body = data["body"]
 
-            console.log(`Dashboard response: ${body}`);
             // extract cuisine labels and their details
             setMealType(Object.keys(body));
             setCuisines(body);

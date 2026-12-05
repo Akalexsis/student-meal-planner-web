@@ -13,7 +13,6 @@ export default function MultiselectScreen({id, options}) {
         isSelected - highlights button when it is selected
         selectedItems - saves array of selected options 
     `
-    const [isSelected, setIsSelected] = useState(false);
     const [selectedItems, setSelectedItems] = useState([]);
     const { handlePreferences } = useFormContext();
     

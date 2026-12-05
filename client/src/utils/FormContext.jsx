@@ -33,6 +33,7 @@ export function FormContextProvider({children}) {
     const [ session, setSession ] = useState(false);
     const [ preferences, setPreferences ] = useState(initialPreferences);
     const [currPage, setCurrPage] = useState(0);
+    console.log(`Prefs from context: ${JSON.stringify(preferences)}`);
 
     // Verify there's an active user session
     const isActive = async() => {

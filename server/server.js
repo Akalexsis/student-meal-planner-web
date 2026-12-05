@@ -93,8 +93,8 @@ app.get("/session", (req, res) => {
 
 app.post("/create-user", (req, res) => {
     ` Save user name, budget, and cuisine preferences to database `
-    const { name, budget, cuisines } = req.body; // Parse request to get all user info
-    console.log(`Passed values: name - ${name}, budget - ${budget}, cuisines - ${cuisines}`);
+    const { name, budget, cuisine } = req.body; // Parse request to get all user info
+    console.log(`Passed values: name - ${name}, budget - ${budget}, cuisines - ${cuisine}`);
 
     // Check that the name hasn't already been taken
     const hasName = `SELECT * FROM users WHERE name=?`;
@@ -129,25 +129,37 @@ app.post("/create-user", (req, res) => {
                 }
                 else { 
                     console.log(` === SUCCESSFULLY CREATED NEW USER === `);
-                    
-                    db.query(insert_cuisine, [result.insertId, cuisines], (err, result) => {
-                        console.log(result);
-
-                        if (err) console.log(" == ERROR INSERTING CUISINES ");
-                        else console.log(` == SUCCESSFULLY INSERTED CUISINES ==`);
-                    });
-                    
                     // Store returned user ID in a new user session
                     cache.set("user", { "ID": result.insertId, "name": name, "budget": budget });
-                    cache.set("mealTags", cuisines);
+                    cache.set("mealTags", [cuisine]);
+
+                    // db.query(insert_cuisine, [result.insertId, cuisine], (err, result) => {
+                    //     console.log(result);
+
+                    //     if (err) console.log(" == ERROR INSERTING CUISINES ");
+                    //     else {
+                    //         console.log(` == SUCCESSFULLY INSERTED CUISINES ==`);
+                    //         cache.set("mealTags", cuisine);
+
+                    //         return res.json({
+                    //             "status": 200,
+                    //             "body": {
+                    //                 "user": {
+                    //                     "name" : name,
+                    //                     "cuisine" : cuisine,
+                    //                     "budget" : budget,
+                    //                 },
+                    //             }
+                    //         });
+                    //     }
+                    // });
 
                     return res.json({
-                        "status": 200,
-                        "id": result.insertId,
-                        "body": `Successfully created user ${name}`
-                    });
-                }
-            })
+                            "status": 200,
+                            "body": "Successfully created new user"
+                        });
+                    }
+        });
         }
     });
 });
@@ -256,14 +268,22 @@ app.post("/update-preferences", (req, res) => {
 
                 }
                 else {
-                    // db.query(update_cuisines, [ cuisine || meals ], (err, result) => {
-                    //     if (err) console.log(" == ERROR UPDATING CUISINES ");
-                    //     else console.log(" == SUCCESSFULLY UPDATED CUISINES ");
-                    // });
+                //     db.query(update_cuisines, [ cuisine || meals ], (err, result) => {
+                //         if (err) console.log(" == ERROR UPDATING CUISINES ");
+                //         else {
+                //             console.log(" == SUCCESSFULLY UPDATED CUISINES ");
+
+                //             return res.json({
+                //                 "status": 200,
+                //                 "body": "Successfully updated user data"
+                //             });
+                //         }
+                //     });
+                    cache.flushAll();
 
                     return res.json({
-                        "status": 200,
-                        "body": "Successfully updated user data"
+                        "status": 200, 
+                        "body" : "Successfully deleted user profile"
                     });
                 }
             });
@@ -295,18 +315,27 @@ app.get("/delete-user", (req,res) => {
 
             } else {
                 console.log(" == SUCCESSFULLY DELETED USER == ");
-                db.query(delete_prefs, [user.ID,], (err, result) => {
-                    if (err) console.log(" == ERROR DELETING CUISINES ");
-                    else console.log(" == SUCCESSFULLY DELETED CUISINES ");
-                });
-                
+
+            //     db.query(delete_prefs, [user.ID,], (err, result) => {
+            //         if (err) console.log(" == ERROR DELETING CUISINES ");
+            //         else {
+            //             console.log(" == SUCCESSFULLY DELETED CUISINES ");
+            //             cache.flushAll();
+
+            //             return res.json({
+            //                 "status": 200, 
+            //                 "body" : "Successfully deleted user profile"
+            //             });
+            //         }
+            //     });
+            // }
                 cache.flushAll();
 
                 return res.json({
                     "status": 200, 
                     "body" : "Successfully deleted user profile"
                 });
-            }
+            }   
         });
     } catch (err) {
         return res.json({
@@ -389,7 +418,6 @@ app.get("/get-cuisines", async (req, res) => {
 
         // Get array of user preferred cuisines
         let cuisineTags = cache.get("mealTags");
-        // const cuisineTags = ["north_american", "easy", "desserts"];
         console.log(`Tags: ${cuisineTags}`);
 
         // Set default cuisine values if no preferences are provided
@@ -415,7 +443,7 @@ app.get("/get-cuisines", async (req, res) => {
                 }
             })
         );
-        // console.log(cuisinesResponse);
+        console.log(cuisinesResponse);
 
         res.json({
             "status": 200, 

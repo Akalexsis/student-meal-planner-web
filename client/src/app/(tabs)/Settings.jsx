@@ -10,7 +10,6 @@ function EditPreferences() {
     // Store all the input fields for user data
     const fields = [ 
         [ "name", <TextInputScreen id={preferencesMetadata[0]["key"]} inputType={preferencesMetadata[0]["input_type"]}/> ], 
-        [ "cuisine",<MultiselectScreen id={preferencesMetadata[1]["key"]} options={preferencesMetadata[1]["input_type"]}/>]
         [ "budget", <TextInputScreen id={preferencesMetadata[2]["key"]} inputType={preferencesMetadata[2]["input_type"]}/> ]
     ];
     

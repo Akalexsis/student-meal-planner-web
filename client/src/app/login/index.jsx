@@ -37,7 +37,7 @@ export default function LoginForm() {
                 // Save user data to context
                 setPreferences({
                     "name": user["name"],
-                    "cuisine": body["mealTags"],
+                    "cuisine": user["mealTags"],
                     "budget": user["budget"],
 
                 });
