@@ -75,7 +75,6 @@ db.connect((err) => {
 app.get("/session", (req, res) => {
     // Check if there is an active user session for app security
     const isSession = cache.has("user");
-    console.log(isSession);
 
     // If no active session, prevent authorization into app
     if (!isSession) {
@@ -231,12 +230,11 @@ app.post("/login", (req, res) => {
 
             //  Empty result means no user found
             if (result.length == 0) {
-                console.log("No user found");
-
                 return res.json({
                     "status": 400,
                     "body": "User not found, please try again"
                 });
+
             }
             else {
                 // Store user data if login successful
@@ -325,6 +323,41 @@ app.post("/update-preferences", (req, res) => {
     }
 });
 
+app.get("/delete-user", (req,res) => {
+    try {
+        // Clear database of all user information
+        const user = cache.get("user");
+
+        const delete_user = "DELETE FROM users WHERE ID=?";
+        const delete_prefs = "DELETE FROM preferences WHERE ID=?";
+
+        db.query(delete_user, [user.ID,],  (err, result) => {
+            console.log(result);
+
+            if (err) {
+                return res.json({
+                    "status": 400, 
+                    "body" : "You are unauthorized to delete this profile"
+                });
+
+            } else {
+                console.log(" == SUCCESSFULLY DELETED USER == ");
+                // Clear cache to remove any saved data
+                cache.flushAll();
+
+                return res.json({
+                    "status": 200, 
+                    "body" : "Successfully deleted user profile"
+                });
+            }
+        })
+    } catch (err) {
+        return res.json({
+            "status": 500, 
+            "body" : `Error deleting user profile: ${err}`
+        });
+    }
+})
 // ===========================================================
 // EXTERNAL API REQUESTS
 // ===========================================================
@@ -439,6 +472,14 @@ app.post("/update-preferences", (req, res) => {
 //     }
     
 // });
+
+// ===========================================================
+// LOGOUT
+// ===========================================================
+app.get("/logout", (req, res) => { 
+    cache.flushAll();
+    res.json({ "status": 200 });
+});
 
 app.listen(3000, () => {
     console.log("=== WEB SERVER STARTED ===");

@@ -85,7 +85,7 @@ export default function LoginForm() {
             {/* LINK TO CREATE ACCOUNT */}
             <Text className="mb-2 text-secondaryGreen text-lg text-center">
                 Don't have an account? Create one 
-                <Link className="text-primaryOrange" href="/preferences"> here </Link>
+                <Link className="text-primaryOrange hover:text-primaryGreen" href="/preferences"> here </Link>
             </Text>
         </View>
     )

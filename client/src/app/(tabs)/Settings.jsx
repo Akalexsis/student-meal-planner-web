@@ -51,7 +51,7 @@ export default function Settings() {
     const [ isEditing, setIsEditing ] = useState(false);
     const [ error, setError ] = useState("");
 
-    const { session, isActive, updatePreferences } = useFormContext();
+    const { session, isActive, updatePreferences, logout, deleteProfile } = useFormContext();
     useEffect(() => { isActive() }, []);
  
     // Update database with user data if user is currently editing, else 
@@ -76,12 +76,20 @@ export default function Settings() {
         <View className="flex-1 p-6 bg">
             <Text className="text-5xl/[2] text-primaryGreen text-left font-small"> Settings </Text>
             <Pressable classname="self-end" onPress={() => handleEdits()}>
-                <Text className="m-2 text-2xl font-md">{ isEditing ? "Save" : "Edit" }</Text>
+                <Text className="text-2xl font-md">{ isEditing ? "Save" : "Edit" }</Text>
             </Pressable>
 
             {/* Toggle between editing and static view of profile based on isEditing value */}
             { error ? <Text> {error} </Text> : null }
             { isEditing ?  <EditPreferences /> : <ViewPreferences /> }
+
+            {/* Logout of current session or delete profile */}
+            <Pressable classname="w-screen" onPress={() => logout()}>
+                <Text className="mt-8 mb-6 border-2 border-red-500 rounded-md text-red-500 text-lg text-center font-md"> Logout </Text>
+            </Pressable>
+            <Pressable classname="w-screen" onPress={() => deleteProfile()}>
+                <Text className="bg-red-500 rounded-lg text text-lg text-center font-md"> Delete Profile </Text>
+            </Pressable>
         </View>
     )
 }

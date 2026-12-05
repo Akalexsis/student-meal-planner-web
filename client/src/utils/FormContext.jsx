@@ -5,6 +5,7 @@
     pages in the form.
 `
 import { createContext, useContext, useState } from "react";
+import { router } from "expo-router";
 import { preferencesMetadata } from "./preferences_metadata";
 import { API_URL } from "./config";
 
@@ -33,7 +34,7 @@ export function FormContextProvider({children}) {
     const [ preferences, setPreferences ] = useState(initialPreferences);
     const [currPage, setCurrPage] = useState(0);
 
-    // Require user to login or create an account if they are not logged in
+    // Verify there's an active user session
     const isActive = async() => {
         try {
             console.log(" == VERIFYING SESSION == ");
@@ -56,16 +57,15 @@ export function FormContextProvider({children}) {
     // Save user data to database
     const submitPreferences = async() => {
         try {
-            let response = await fetch(`${API_URL}/create-user`, {
+            const response = await fetch(`${API_URL}/create-user`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(preferences)
             });
-            let data = await response.json();
+            const data = await response.json();
 
-            // Reset form regardless of API result
-            console.log(`User to database response: ${JSON.stringify(data)}`);
             setCurrPage(0);
+            setSession(true);
         
             return data;
         } catch (error) {
@@ -76,18 +76,45 @@ export function FormContextProvider({children}) {
     // Update user data to database
     const updatePreferences = async() =>{
         try {
-            let response = await fetch(`${API_URL}/update-preferences`, {
+            const response = await fetch(`${API_URL}/update-preferences`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(preferences)
             });
-            let data = await response.json();
+            const data = await response.json();
 
             // Return response to calling component to handle response
             return data;
         } catch (error) {
             console.log(`Error creating new user: ${error}`);
         } 
+    }
+
+    // Clear data and route to splash page after successful logout
+    const logout = async() => {
+        try {
+            const response = await fetch(`${API_URL}/logout`);
+            const data = await response.json();
+
+            if (data.status === 200) {
+                setPreferences(initialPreferences);
+                setSession(false);
+
+                router.replace("/");
+            };
+        } catch (err) {
+            console.log(`Error logging out: ${err}`);
+        }
+    }
+
+    // Delete user profile
+    const deleteProfile = async() => {
+        console.log("== DELETING USER ==");
+        const response = await fetch(`${API_URL}/delete-user`);
+        const data = await response.json();
+        console.log(data);
+
+        if (data.status == 200) { router.replace("/"); }
     }
 
     return(
@@ -100,7 +127,9 @@ export function FormContextProvider({children}) {
             setCurrPage, 
             handlePreferences,
             submitPreferences,
-            updatePreferences }}>
+            updatePreferences,
+            logout,
+            deleteProfile }}>
             {children}
         </FormContext.Provider>
     );
